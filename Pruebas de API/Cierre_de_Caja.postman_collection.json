@@ -1,0 +1,189 @@
+{
+  "info": {
+    "_postman_id": "2d50ea2e-1bc5-4fde-a012-cierre-caja-lab7",
+    "name": "Lab 7 - Cierre de Caja",
+    "description": "Pruebas de aceptación BDD para el servicio de cierre de caja.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Feature: Salud del servicio",
+      "item": [
+        {
+          "name": "Escenario: el servicio está disponible",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/salud",
+            "description": "GIVEN la API iniciada WHEN se consulta salud THEN responde 200 y estado ok."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// THEN",
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado es ok', () => pm.expect(pm.response.json().estado).to.eql('ok'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Feature: Registrar conteo",
+      "item": [
+        {
+          "name": "Escenario: registrar una caja cuadrada",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// GIVEN una caja sin diferencias",
+                  "pm.collectionVariables.set('caja_unica', 'CAJA-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// THEN",
+                  "pm.test('crea el cierre', () => pm.response.to.have.status(201));",
+                  "const cierre = pm.response.json().data;",
+                  "pm.test('diferencia es cero', () => pm.expect(cierre.diferencia).to.eql(0));",
+                  "pm.test('queda pendiente', () => pm.expect(cierre.estado).to.eql('PENDIENTE_REVISION'));",
+                  "pm.collectionVariables.set('cierre_id', cierre.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"caja_id\": \"{{caja_unica}}\",\n  \"cajero_id\": \"CAJERO-01\",\n  \"fecha_turno\": \"2026-07-21\",\n  \"turno\": \"NOCHE\",\n  \"efectivo_esperado\": 500,\n  \"comprobantes_esperados\": 300,\n  \"efectivo_real\": 500,\n  \"comprobantes_reales\": 300\n}"
+            },
+            "url": "{{base_url}}/api/cierres-caja",
+            "description": "WHEN el cajero registra los montos esperados y reales."
+          }
+        },
+        {
+          "name": "Escenario: rechazar diferencia sin sustento",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"caja_id\": \"CAJA-DESCUADRE-{{$timestamp}}\",\n  \"cajero_id\": \"CAJERO-02\",\n  \"fecha_turno\": \"2026-07-21\",\n  \"turno\": \"NOCHE\",\n  \"efectivo_esperado\": 500,\n  \"comprobantes_esperados\": 300,\n  \"efectivo_real\": 490,\n  \"comprobantes_reales\": 300\n}"
+            },
+            "url": "{{base_url}}/api/cierres-caja",
+            "description": "GIVEN una diferencia sin justificación WHEN se registra THEN la API la rechaza."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// THEN",
+                  "pm.test('rechaza con 400', () => pm.response.to.have.status(400));",
+                  "pm.test('explica la justificación requerida', () => pm.expect(pm.response.json().error).to.include('justificación'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Feature: Revisión y cierre",
+      "item": [
+        {
+          "name": "Escenario: supervisor solicita corrección",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accion\": \"SOLICITAR_CORRECCION\",\n  \"supervisor_id\": \"SUP-01\",\n  \"comentario\": \"Volver a contar el efectivo\"\n}"
+            },
+            "url": "{{base_url}}/api/cierres-caja/{{cierre_id}}/revision",
+            "description": "GIVEN un cierre pendiente WHEN el supervisor lo observa THEN requiere corrección."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// THEN",
+                  "pm.test('revisión exitosa', () => pm.response.to.have.status(200));",
+                  "pm.test('requiere corrección', () => pm.expect(pm.response.json().data.estado).to.eql('REQUIERE_CORRECCION'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Escenario: cajero corrige y reenvía",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"efectivo_real\": 500,\n  \"comprobantes_reales\": 300\n}"
+            },
+            "url": "{{base_url}}/api/cierres-caja/{{cierre_id}}",
+            "description": "GIVEN un cierre observado WHEN el cajero corrige el conteo THEN vuelve a revisión."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// THEN",
+                  "pm.test('corrección exitosa', () => pm.response.to.have.status(200));",
+                  "pm.test('vuelve a revisión', () => pm.expect(pm.response.json().data.estado).to.eql('PENDIENTE_REVISION'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Escenario: supervisor aprueba el cierre",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accion\": \"APROBAR\",\n  \"supervisor_id\": \"SUP-01\",\n  \"comentario\": \"Conteo verificado\"\n}"
+            },
+            "url": "{{base_url}}/api/cierres-caja/{{cierre_id}}/revision",
+            "description": "GIVEN un cierre pendiente WHEN el supervisor aprueba THEN el cierre queda cerrado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// THEN",
+                  "pm.test('aprobación exitosa', () => pm.response.to.have.status(200));",
+                  "pm.test('estado cerrado', () => pm.expect(pm.response.json().data.estado).to.eql('CERRADO'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:5000" },
+    { "key": "cierre_id", "value": "" },
+    { "key": "caja_unica", "value": "" }
+  ]
+}
+
