@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lab7-cierre-caja"
+version = "1.0.0"
+description = "Servicio REST académico para el proceso de cierre de caja"
+requires-python = ">=3.10"
+dependencies = [
+    "Flask",
+    "Flask-SQLAlchemy",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+

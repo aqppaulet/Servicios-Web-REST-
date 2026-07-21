@@ -1,0 +1,114 @@
+openapi: 3.0.3
+info:
+  title: API de Cierre de Caja
+  version: 1.0.0
+  description: Servicio REST mínimo para registrar, conciliar, revisar y cerrar una caja.
+servers:
+  - url: http://127.0.0.1:5000
+paths:
+  /api/salud:
+    get:
+      summary: Verificar disponibilidad
+      responses:
+        "200":
+          description: Servicio disponible
+  /api/cierres-caja:
+    get:
+      summary: Listar cierres
+      responses:
+        "200":
+          description: Lista de cierres
+    post:
+      summary: Registrar el conteo y solicitar revisión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrearCierre"
+      responses:
+        "201":
+          description: Cierre registrado
+        "400":
+          description: Datos inválidos
+        "409":
+          description: Cierre duplicado
+  /api/cierres-caja/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      summary: Obtener un cierre
+      responses:
+        "200":
+          description: Cierre encontrado
+        "404":
+          description: Cierre no encontrado
+    put:
+      summary: Corregir un cierre observado
+      responses:
+        "200":
+          description: Cierre corregido y reenviado a revisión
+    delete:
+      summary: Eliminar un cierre que aún no fue aprobado
+      responses:
+        "204":
+          description: Cierre eliminado
+  /api/cierres-caja/{id}/revision:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      summary: Aprobar o solicitar corrección
+      responses:
+        "200":
+          description: Revisión registrada
+components:
+  schemas:
+    CrearCierre:
+      type: object
+      required:
+        - caja_id
+        - cajero_id
+        - fecha_turno
+        - turno
+        - efectivo_esperado
+        - comprobantes_esperados
+        - efectivo_real
+        - comprobantes_reales
+      properties:
+        caja_id:
+          type: string
+          example: CAJA-01
+        cajero_id:
+          type: string
+          example: CAJERO-01
+        fecha_turno:
+          type: string
+          format: date
+        turno:
+          type: string
+          example: NOCHE
+        efectivo_esperado:
+          type: number
+          format: double
+        comprobantes_esperados:
+          type: number
+          format: double
+        efectivo_real:
+          type: number
+          format: double
+        comprobantes_reales:
+          type: number
+          format: double
+        justificacion:
+          type: string
+        evidencia_url:
+          type: string
+

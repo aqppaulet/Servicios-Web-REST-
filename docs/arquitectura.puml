@@ -1,0 +1,34 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+title Vista General de Arquitectura - Cierre de Caja
+
+package "Presentación" {
+  class CierreCajaController
+}
+
+package "Aplicación" {
+  class CierreCajaService
+}
+
+package "Dominio" {
+  class CierreCaja
+  enum EstadoCierre
+  interface CierreCajaRepository
+}
+
+package "Infraestructura" {
+  class SqlAlchemyCierreCajaRepository
+  class CierreCajaModel
+  database SQLite
+}
+
+CierreCajaController --> CierreCajaService
+CierreCajaService --> CierreCajaRepository
+CierreCajaService --> CierreCaja
+CierreCaja --> EstadoCierre
+SqlAlchemyCierreCajaRepository ..|> CierreCajaRepository
+SqlAlchemyCierreCajaRepository --> CierreCajaModel
+CierreCajaModel --> SQLite
+@enduml
+

@@ -1,0 +1,32 @@
+@startuml
+title Modelo de dominio - Cierre de Caja
+
+class CierreCaja {
+  +id: int
+  +cajaId: string
+  +cajeroId: string
+  +fechaTurno: date
+  +turno: string
+  +efectivoEsperado: Money
+  +comprobantesEsperados: Money
+  +efectivoReal: Money
+  +comprobantesReales: Money
+  +diferencia: Money <<calculado>>
+  +justificacion: string
+  +evidenciaUrl: string
+  +estado: EstadoCierre
+  +validarConteo()
+  +solicitarCorreccion()
+  +corregirConteo()
+  +aprobar()
+}
+
+enum EstadoCierre {
+  PENDIENTE_REVISION
+  REQUIERE_CORRECCION
+  CERRADO
+}
+
+CierreCaja --> EstadoCierre
+@enduml
+
